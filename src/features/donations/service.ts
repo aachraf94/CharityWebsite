@@ -45,10 +45,11 @@ export async function cancelDonation(id: string) {
   if (count === 0) throw new DomainError("Ce don a déjà été traité.");
 }
 
+/** Pledges come first, so that `take` never hides one that still needs a decision. */
 export function listDonations(take = 100) {
   return db.donation.findMany({
     take,
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     include: { need: { select: { title: true, unit: true } } },
   });
 }

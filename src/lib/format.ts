@@ -3,7 +3,7 @@ const TIME_ZONE = "Africa/Algiers";
 const money = new Intl.NumberFormat("fr-DZ", {
   style: "currency",
   currency: "DZD",
-  maximumFractionDigits: 0,
+  trailingZeroDisplay: "stripIfInteger",
 });
 const date = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: TIME_ZONE });
 const dateTime = new Intl.DateTimeFormat("fr-FR", {

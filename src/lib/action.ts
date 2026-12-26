@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { DomainError } from "./errors";
 
+// Rules without their own message must not fall back to English.
+z.config(z.locales.fr());
+
 export type ActionState = { ok: boolean; message: string; errors?: string[] } | null;
 
 /** Validates a form, runs the handler and turns expected failures into messages. */
