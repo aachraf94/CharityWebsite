@@ -1,0 +1,253 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  VOLUNTEER
+  MEMBER
+  ADMIN
+}
+
+enum MembershipStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum NeedStatus {
+  OPEN
+  FULFILLED
+  ARCHIVED
+}
+
+enum DonationType {
+  MONEY
+  IN_KIND
+}
+
+enum DonationStatus {
+  PLEDGED
+  CONFIRMED
+  CANCELLED
+}
+
+/// Accounts. Sign-ups start as PENDING and are reviewed by an administrator.
+model User {
+  id            String           @id @default(cuid())
+  name          String
+  email         String           @unique
+  emailVerified Boolean          @default(false)
+  image         String?
+  phone         String?
+  motivation    String?
+  role          Role             @default(VOLUNTEER)
+  status        MembershipStatus @default(PENDING)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  sessions       Session[]
+  accounts       Account[]
+  needs          Need[]
+  events         Event[]
+  posts          Post[]
+  stockMovements StockMovement[]
+
+  @@index([status])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+/// People helped by the charity. Never exposed on public pages.
+model Beneficiary {
+  id        String   @id @default(cuid())
+  fullName  String
+  phone     String?
+  address   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  needs Need[]
+}
+
+model Need {
+  id             String     @id @default(cuid())
+  title          String
+  description    String
+  unit           String
+  targetQuantity Int
+  priority       Priority   @default(MEDIUM)
+  status         NeedStatus @default(OPEN)
+  image          String     @default("volunteers")
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  beneficiaryId String?
+  beneficiary   Beneficiary? @relation(fields: [beneficiaryId], references: [id], onDelete: SetNull)
+  createdById   String?
+  createdBy     User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  donations     Donation[]
+
+  @@index([status, priority])
+}
+
+/// MONEY donations have an amount, IN_KIND donations have a quantity.
+/// The rule is enforced by a CHECK constraint in the initial migration.
+model Donation {
+  id          String         @id @default(cuid())
+  type        DonationType
+  status      DonationStatus @default(PLEDGED)
+  amount      Decimal?       @db.Decimal(12, 2)
+  quantity    Int?
+  donorName   String
+  donorEmail  String
+  message     String?
+  createdAt   DateTime       @default(now())
+  confirmedAt DateTime?
+
+  needId String?
+  need   Need?   @relation(fields: [needId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([needId])
+}
+
+model Event {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  location    String
+  startsAt    DateTime
+  capacity    Int
+  archivedAt  DateTime?
+  image       String    @default("volunteers")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  createdById   String?
+  createdBy     User?               @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  registrations EventRegistration[]
+
+  @@index([startsAt])
+}
+
+model EventRegistration {
+  id        String   @id @default(cuid())
+  fullName  String
+  email     String
+  phone     String?
+  createdAt DateTime @default(now())
+
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, email])
+}
+
+model StockItem {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  unit      String
+  quantity  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  movements StockMovement[]
+}
+
+/// Every change to a stock level is kept, so the quantity can be audited.
+model StockMovement {
+  id        String   @id @default(cuid())
+  delta     Int
+  reason    String
+  createdAt DateTime @default(now())
+
+  itemId String
+  item   StockItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  userId String?
+  user   User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([itemId, createdAt])
+}
+
+model Post {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  content     String
+  publishedAt DateTime?
+  image       String    @default("volunteers")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  authorId String?
+  author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([publishedAt])
+}
+
+/// Messages sent from the public contact form. Only administrators read them.
+model ContactMessage {
+  id        String    @id @default(cuid())
+  name      String
+  email     String
+  message   String
+  createdAt DateTime  @default(now())
+  handledAt DateTime?
+
+  @@index([handledAt, createdAt])
+}
