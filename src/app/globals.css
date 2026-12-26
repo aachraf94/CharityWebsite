@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/* Palette of the original project. */
+@theme inline {
+  --font-sans: var(--font-poppins), system-ui, sans-serif;
+}
+@theme {
+  --color-ink: #2e3840;
+  --color-ink-dark: #1d2429;
+  --color-brand: #41697a;
+  --color-sand: #f9dbbb;
+  --color-cream: #fdf3e9;
+  --color-accent: #e60000;
+  --color-accent-dark: #b80000;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+}
+
+body {
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Underlined fields on a translucent panel, as on the original sign-in screen. */
+.glass :is(input, select, textarea) {
+  border: 0;
+  border-bottom: 2px solid rgb(255 255 255 / 0.6);
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  padding-inline: 0.25rem;
+}
+.glass :is(input, select, textarea):focus {
+  border-color: var(--color-sand);
+  outline: none;
+}
+.glass .bg-ink {
+  background: var(--color-sand);
+  color: var(--color-ink);
+}
+.glass .bg-ink:hover {
+  background: #fff;
+}
+.glass option {
+  color: var(--color-ink);
+}
+.glass input:autofill {
+  -webkit-text-fill-color: #fff;
+  transition: background-color 99999s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .float {
+    animation: float 7s ease-in-out infinite;
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
