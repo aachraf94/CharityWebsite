@@ -43,4 +43,5 @@ jobs:
       - name: Check that the migrations match the schema
         run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: npm run db:seed
+      - run: npm test
       - run: npm run build
