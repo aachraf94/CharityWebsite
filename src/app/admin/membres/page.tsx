@@ -30,7 +30,9 @@ export default async function MembersPage() {
                 className="flex flex-wrap items-end gap-3"
               >
                 <input type="hidden" name="id" value={member.id} />
+                {/* The keys make the form reset to the saved values, not to the ones of the first render. */}
                 <Select
+                  key={member.status}
                   label="Décision"
                   name="status"
                   defaultValue={member.status === "REJECTED" ? "REJECTED" : "APPROVED"}
@@ -40,6 +42,7 @@ export default async function MembersPage() {
                   ]}
                 />
                 <Select
+                  key={member.role}
                   label="Rôle"
                   name="role"
                   defaultValue={member.role}

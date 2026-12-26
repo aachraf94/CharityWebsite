@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
-import { cancelDonation, confirmDonation, pledgeDonation } from "@/features/donations/service";
+import { cancelDonation, confirmDonation, listDonations, pledgeDonation } from "@/features/donations/service";
 import { registerToEvent } from "@/features/events/service";
+import { getImpact } from "@/features/impact/service";
 import { closeMessage, listOpenMessages, sendMessage } from "@/features/messages/service";
 import { createNeed, listNeeds } from "@/features/needs/service";
 import { getPublishedPost, publishPost } from "@/features/posts/service";
 import { createStockItem, moveStock } from "@/features/stock/service";
+import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 const donor = { donorName: "Test", donorEmail: "test@example.org" };
@@ -45,8 +47,45 @@ describe("donations", () => {
     await expect(cancelDonation(donation.id)).rejects.toThrow("déjà été traité");
   });
 
+  it("keeps an old pledge visible behind newer donations that are already processed", async () => {
+    const pledge = await db.donation.create({
+      data: { type: "MONEY", amount: 500, createdAt: new Date("2000-01-01"), ...donor },
+    });
+    const newer = await pledgeDonation({ type: "MONEY", amount: 500, ...donor });
+    await confirmDonation(newer.id);
+    const pledged = await db.donation.count({ where: { status: "PLEDGED" } });
+    expect((await listDonations(pledged)).map((donation) => donation.id)).toContain(pledge.id);
+  });
+
+  it("counts a donation in its month in Algiers, not in UTC", async () => {
+    const algiersNow = new Date(Date.now() + 3_600_000);
+    const month = algiersNow.toISOString().slice(0, 7);
+    // 00:30 in Algiers on the first day of the month is still the previous month in UTC.
+    const confirmedAt = new Date(`${month}-01T00:30:00+01:00`);
+    const total = async () => (await getImpact()).monthly.find((row) => row.month === month)?.total ?? 0;
+    const before = await total();
+    await db.donation.create({ data: { type: "MONEY", status: "CONFIRMED", amount: 700, confirmedAt, ...donor } });
+    expect(await total()).toBe(before + 700);
+  });
+
   it("rejects a value that does not match the type, even without validation", async () => {
     await expect(db.donation.create({ data: { type: "MONEY", quantity: 3, ...donor } })).rejects.toThrow();
+  });
+});
+
+describe("accounts", () => {
+  it("limits what a sign-up can store, even without the form", async () => {
+    const signUp = (extra: object) =>
+      auth.api.signUpEmail({
+        body: { name: "Test", email: `${randomUUID()}@example.org`, password: "long-enough-password", ...extra },
+      });
+    await expect(signUp({ motivation: "a".repeat(501) })).rejects.toThrow("Invalid profile");
+    await expect(signUp({ name: "a".repeat(101) })).rejects.toThrow("Invalid profile");
+    const { user } = await signUp({ motivation: "Je veux aider." });
+    expect(await db.user.findUnique({ where: { id: user.id } })).toMatchObject({
+      role: "VOLUNTEER",
+      status: "PENDING",
+    });
   });
 });
 
