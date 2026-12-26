@@ -34,7 +34,7 @@
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
-    "typescript": "^5",
+    "typescript": "^7",
     "vitest": "^5.1.2"
   },
   "description": "Open-source platform for charities: needs, donations, events, volunteers, stock and impact",
