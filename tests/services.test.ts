@@ -6,7 +6,7 @@ import { getImpact } from "@/features/impact/service";
 import { closeMessage, listOpenMessages, sendMessage } from "@/features/messages/service";
 import { createNeed, listNeeds } from "@/features/needs/service";
 import { getPublishedPost, publishPost } from "@/features/posts/service";
-import { createStockItem, moveStock } from "@/features/stock/service";
+import { createStockItem, getStockHistory, moveStock } from "@/features/stock/service";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -121,6 +121,30 @@ describe("events", () => {
 });
 
 describe("stock", () => {
+  it("shows only this item's movements, newest first, with just the author's name", async () => {
+    const item = await createStockItem({ name: `Article ${randomUUID()}`, unit: "pièces" });
+    const other = await createStockItem({ name: `Article ${randomUUID()}`, unit: "pièces" });
+    const user = await db.user.create({ data: { name: "Test", email: `${randomUUID()}@example.invalid` } });
+    const first = await moveStock({ itemId: item.id, delta: 5, reason: "Don" });
+    const earlier = new Date("2025-04-12T08:00:00Z");
+    await db.stockMovement.update({ where: { id: first.id }, data: { createdAt: earlier } });
+    const last = await moveStock({ itemId: item.id, delta: -2, reason: "Distribution" }, user.id);
+    await moveStock({ itemId: other.id, delta: 7, reason: "Autre article" });
+
+    const history = await getStockHistory(item.id);
+    expect(history).toMatchObject({ name: item.name, quantity: 3, unit: item.unit });
+    expect(history?.movements).toEqual([
+      { id: last.id, createdAt: last.createdAt, delta: -2, reason: "Distribution", user: { name: user.name } },
+      { id: first.id, createdAt: earlier, delta: 5, reason: "Don", user: null },
+    ]);
+  });
+
+  it("distinguishes an item without movements from a missing item", async () => {
+    const item = await createStockItem({ name: `Article ${randomUUID()}`, unit: "pièces" });
+    expect((await getStockHistory(item.id))?.movements).toEqual([]);
+    expect(await getStockHistory(randomUUID())).toBeNull();
+  });
+
   it("logs movements and never goes below zero", async () => {
     const item = await createStockItem({ name: `Article ${randomUUID()}`, unit: "pièces" });
     await moveStock({ itemId: item.id, delta: 5, reason: "Entrée" });
