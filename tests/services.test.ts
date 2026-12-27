@@ -4,24 +4,43 @@ import { cancelDonation, confirmDonation, listDonations, pledgeDonation } from "
 import { registerToEvent } from "@/features/events/service";
 import { getImpact } from "@/features/impact/service";
 import { closeMessage, listOpenMessages, sendMessage } from "@/features/messages/service";
-import { createNeed, listNeeds } from "@/features/needs/service";
+import { archiveNeed, createNeed, listNeeds } from "@/features/needs/service";
 import { getPublishedPost, publishPost } from "@/features/posts/service";
 import { createStockItem, moveStock } from "@/features/stock/service";
+import type { Priority } from "@/generated/prisma/enums";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 const donor = { donorName: "Test", donorEmail: "test@example.org" };
-const newNeed = () =>
+const newNeed = (priority: Priority = "LOW") =>
   createNeed({
     title: "Besoin test",
     description: "Description de test",
     unit: "pièces",
     targetQuantity: 10,
-    priority: "LOW",
+    priority,
     image: "giving",
   });
 
 afterAll(() => db.$disconnect());
+
+describe("needs", () => {
+  it("filters open needs by priority without hiding other priorities from the full list", async () => {
+    const urgent = await newNeed("URGENT");
+    const low = await newNeed("LOW");
+    const archived = await newNeed("URGENT");
+    await archiveNeed(archived.id);
+
+    const filtered = (await listNeeds(["OPEN"], "URGENT")).map((need) => need.id);
+    expect(filtered).toContain(urgent.id);
+    expect(filtered).not.toContain(low.id);
+    expect(filtered).not.toContain(archived.id);
+
+    const all = (await listNeeds()).map((need) => need.id);
+    expect(all).toEqual(expect.arrayContaining([urgent.id, low.id]));
+    expect(all).not.toContain(archived.id);
+  });
+});
 
 describe("donations", () => {
   it("counts confirmed donations only, then closes the need at its target", async () => {
