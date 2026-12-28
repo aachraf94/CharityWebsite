@@ -9,6 +9,21 @@ export function listStock() {
   });
 }
 
+export function getStockHistory(id: string) {
+  return db.stockItem.findUnique({
+    where: { id },
+    select: {
+      name: true,
+      quantity: true,
+      unit: true,
+      movements: {
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true, createdAt: true, delta: true, reason: true, user: { select: { name: true } } },
+      },
+    },
+  });
+}
+
 export async function createStockItem(input: StockItemInput) {
   const existing = await db.stockItem.findUnique({ where: { name: input.name } });
   if (existing) throw new DomainError("Cet article existe déjà.");

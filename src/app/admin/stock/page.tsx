@@ -1,6 +1,6 @@
 import { createStockItemAction, moveStockAction } from "@/app/admin/actions";
 import { ActionForm } from "@/components/action-form";
-import { Card, Empty, Field, PageTitle, Select } from "@/components/ui";
+import { ButtonLink, Card, Empty, Field, PageTitle, Select } from "@/components/ui";
 import { listStock } from "@/features/stock/service";
 import { formatDate } from "@/lib/format";
 import { requireRole } from "@/lib/session";
@@ -34,12 +34,15 @@ export default async function AdminStockPage() {
       </div>
       <div className="space-y-3">
         {items.map((item) => (
-          <Card key={item.id} className="flex flex-wrap justify-between gap-3">
+          <Card key={item.id} className="flex flex-wrap items-center justify-between gap-3">
             <span className="font-semibold">{item.name}</span>
             <span>
               {item.quantity} {item.unit}
               {item.movements[0] && ` · dernier mouvement le ${formatDate(item.movements[0].createdAt)}`}
             </span>
+            <ButtonLink variant="secondary" href={`/admin/stock/${item.id}`}>
+              Historique<span className="sr-only"> de {item.name}</span>
+            </ButtonLink>
           </Card>
         ))}
       </div>
