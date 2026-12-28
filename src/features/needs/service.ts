@@ -3,9 +3,9 @@ import { db } from "@/lib/db";
 import type { NeedInput } from "./schema";
 
 /** Lists needs with the quantity already covered by confirmed in-kind donations. */
-export async function listNeeds(statuses: NeedStatus[] = ["OPEN"]) {
+export async function listNeeds(statuses: NeedStatus[] = ["OPEN"], priority?: NeedInput["priority"]) {
   const needs = await db.need.findMany({
-    where: { status: { in: statuses } },
+    where: { status: { in: statuses }, priority },
     orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
     select: {
       id: true,
