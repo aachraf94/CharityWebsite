@@ -1,6 +1,6 @@
 import { reviewDonationAction } from "@/app/admin/actions";
 import { ActionForm } from "@/components/action-form";
-import { Badge, Card, Empty, PageTitle, Select } from "@/components/ui";
+import { Badge, Card, Empty, PageTitle, secondaryButtonClass, Select } from "@/components/ui";
 import { listDonations } from "@/features/donations/service";
 import { formatDate, formatMoney } from "@/lib/format";
 import { requireRole } from "@/lib/session";
@@ -13,6 +13,9 @@ export default async function AdminDonationsPage() {
   return (
     <>
       <PageTitle intro="Confirmez un don seulement après l'avoir reçu.">Dons</PageTitle>
+      <a href="/admin/dons/export" download className={`${secondaryButtonClass} mb-6`}>
+        Télécharger les dons confirmés (CSV)
+      </a>
       {donations.length === 0 && <Empty>Aucun don pour le moment.</Empty>}
       <div className="space-y-4">
         {donations.map((donation) => (

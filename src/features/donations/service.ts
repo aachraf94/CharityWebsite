@@ -53,3 +53,20 @@ export function listDonations(take = 100) {
     include: { need: { select: { title: true, unit: true } } },
   });
 }
+
+/** Accounting needs all confirmations, not just the first page of donations. */
+export function listConfirmedDonationsForExport() {
+  return db.donation.findMany({
+    where: { status: "CONFIRMED" },
+    orderBy: [{ confirmedAt: "desc" }, { id: "asc" }],
+    select: {
+      id: true,
+      confirmedAt: true,
+      donorName: true,
+      type: true,
+      amount: true,
+      quantity: true,
+      need: { select: { unit: true, title: true } },
+    },
+  });
+}
