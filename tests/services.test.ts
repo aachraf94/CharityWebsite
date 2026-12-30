@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
-import { cancelDonation, confirmDonation, listDonations, pledgeDonation } from "@/features/donations/service";
+import {
+  cancelDonation,
+  confirmDonation,
+  listConfirmedDonationsForExport,
+  listDonations,
+  pledgeDonation,
+} from "@/features/donations/service";
 import { registerToEvent } from "@/features/events/service";
 import { getImpact } from "@/features/impact/service";
 import { closeMessage, listOpenMessages, sendMessage } from "@/features/messages/service";
@@ -43,6 +49,22 @@ describe("needs", () => {
 });
 
 describe("donations", () => {
+  it("exports only confirmed donations, without contact details or messages", async () => {
+    const pledge = () => pledgeDonation({ type: "MONEY", amount: 500, message: "Private", ...donor });
+    const pending = await pledge();
+    const cancelled = await pledge();
+    const confirmed = await pledge();
+    await cancelDonation(cancelled.id);
+    await confirmDonation(confirmed.id);
+
+    const rows = await listConfirmedDonationsForExport();
+    const row = rows.find(({ id }) => id === confirmed.id);
+    expect(row).toBeDefined();
+    expect(row).not.toHaveProperty("donorEmail");
+    expect(row).not.toHaveProperty("message");
+    expect(rows.some(({ id }) => id === pending.id || id === cancelled.id)).toBe(false);
+  });
+
   it("counts confirmed donations only, then closes the need at its target", async () => {
     const need = await newNeed();
     const first = await pledgeDonation({ type: "IN_KIND", needId: need.id, quantity: 4, ...donor });
