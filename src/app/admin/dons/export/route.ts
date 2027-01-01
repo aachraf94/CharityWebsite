@@ -1,11 +1,6 @@
-import { requireRole } from "@/lib/session";
+import { csvCell } from "@/lib/csv";
 import { db } from "@/lib/db";
-
-function csvCell(value: string | number | Date | null | undefined) {
-  let text = value instanceof Date ? value.toISOString() : String(value ?? "");
-  if (/^[\t\r\n ]*[=+\-@]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
-}
+import { requireRole } from "@/lib/session";
 
 export async function GET() {
   await requireRole("ADMIN");
