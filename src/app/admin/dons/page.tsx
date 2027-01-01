@@ -12,7 +12,15 @@ export default async function AdminDonationsPage() {
   const donations = await listDonations();
   return (
     <>
-      <PageTitle intro="Confirmez un don seulement après l'avoir reçu.">Dons</PageTitle>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <PageTitle intro="Confirmez un don seulement après l'avoir reçu.">Dons</PageTitle>
+        <a
+          href="/admin/dons/export"
+          className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+        >
+          Exporter les dons confirmés (CSV)
+        </a>
+      </div>
       {donations.length === 0 && <Empty>Aucun don pour le moment.</Empty>}
       <div className="space-y-4">
         {donations.map((donation) => (
